@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Cây Gia Phả - Hoàn Chỉnh</title>
+    <style>
+        /* CSS Cơ bản */
+        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background-color: #f4f7f6; color: #333; }
+        .header { background-color: #2c3e50; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { margin: 0; font-size: 24px; }
+        .container { display: flex; min-height: calc(100vh - 50px); }
+        .sidebar { width: 200px; background-color: #34495e; color: white; padding: 20px; }
+        .sidebar a { display: block; color: white; padding: 10px 0; text-decoration: none; border-radius: 4px; margin-bottom: 5px; transition: background-color 0.3s; cursor: pointer; }
+        .sidebar a:hover { background-color: #2c3e50; }
+        .content { flex-grow: 1; padding: 20px; }
+
+        /* Bảng & Nút */
+        .data-grid { width: 100%; border-collapse: collapse; margin-top: 15px; background-color: white; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); }
+        .data-grid th, .data-grid td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        .data-grid th { background-color: #ecf0f1; font-weight: bold; }
+        .btn { padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; margin-left: 5px; transition: opacity 0.2s; }
+        .btn:hover { opacity: 0.85; }
+        .btn-primary { background-color: #2980b9; color: white; }
+        .btn-edit { background-color: #f39c12; color: white; }
+        .btn-delete { background-color: #e74c3c; color: white; }
+
+        /* Form */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input[type="text"], 
+        .form-group input[type="date"],
+        .form-group select, .form-group textarea {
+            width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;
+        }
+
+        /* Login Screen (UC01) */
+        #login-screen { display: flex; justify-content: center; align-items: center; min-height: 100vh; background-color: #34495e; }
+        #login-form-box { width: 350px; padding: 40px; background-color: white; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2); }
+    </style>
+</head>
+<body>
+    <div id="app">
+        </div>
+
+    <script>
+        const app = document.getElementById('app');
+        
+        // --- UC01: ĐĂNG NHẬP / ĐĂNG XUẤT ---
+        function renderLoginScreen() {
+            app.innerHTML = `
+                <div id="login-screen">
+                    <div id="login-form-box">
+                        <h2 style="text-align: center; color: #2c3e50;">ĐĂNG NHẬP (UC01)</h2>
+                        <div class="form-group"><label>Tên đăng nhập / Email</label><input type="text" id="username" placeholder="admin" required></div>
+                        <div class="form-group"><label>Mật khẩu</label><input type="password" id="password" placeholder="123" required></div>
+                        <button class="btn btn-primary" style="width: 100%; margin-top: 10px;" onclick="handleLogin()">Đăng nhập</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            if (username === '' && password === '') { 
+                renderDashboard();
+            } else {
+                alert('Tên đăng nhập hoặc Mật khẩu không đúng!');
+            }
+        }
+
+        function handleLogout() {
+            renderLoginScreen();
+        }
+
+        // --- GIAO DIỆN CHÍNH (DASHBOARD) ---
+        function renderDashboard() {
+            app.innerHTML = `
+                <div class="header">
+                    <h1>HỆ THỐNG GIA PHẢ</h1>
+                    <div><a href="#" id="logout-btn" style="color: white; text-decoration: none;">Admin | Đăng xuất</a></div>
+                </div>
+                <div class="container">
+                    <div class="sidebar">
+                        <a href="#" onclick="loadPersonManagement()">🏠 Trang Chủ</a>
+                        <a id="menu-person">👤 QL Thành viên (UC03/04)</a>
+                        <a id="menu-marriage">👨‍👩‍👧‍👦 QL Hôn nhân (UC05)</a>
+                        <a id="menu-parentchild">👪 QL Cha/Mẹ-Con (UC06)</a>
+                        <a id="menu-family">🏛️ QL Dòng họ (UC02)</a>
+                        <a id="menu-tree">🌳 Cây Gia Phả (UC07)</a>
+                    </div>
+                    <div id="main-content" class="content"></div>
+                </div>
+            `;
+            // Gán sự kiện cho các menu
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            document.getElementById('menu-person').addEventListener('click', loadPersonManagement);
+            document.getElementById('menu-family').addEventListener('click', loadFamilyManagement);
+            document.getElementById('menu-marriage').addEventListener('click', loadMarriageManagement);
+            document.getElementById('menu-parentchild').addEventListener('click', loadParentChildManagement);
+            document.getElementById('menu-tree').addEventListener('click', loadTreeVisualization);
+            
+            loadPersonManagement(); // Tải trang mặc định
+        }
+
+        const mainContent = () => document.getElementById('main-content');
+        
+        // --- UC08: TÌM KIẾM ---
+        function handleSearch(event, sectionName) {
+            const input = document.getElementById('search-input').value;
+            alert(`[UC08 - ${sectionName}] Đang tìm kiếm với từ khóa: "${input}". (Kết quả sẽ được lọc trên bảng)`);
+        }
+        
+        // --- UC02: QL DÒNG HỌ (CRUD) ---
+        function loadFamilyManagement() {
+            mainContent().innerHTML = `
+                <h2>Quản lý Dòng họ / Chi (UC02)</h2>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <div><input type="text" id="search-input" placeholder="Tìm kiếm theo Tên Dòng họ..."><button class="btn btn-primary" onclick="handleSearch(event, 'Dòng họ')">Tìm kiếm (UC08)</button></div>
+                    <button class="btn btn-primary" onclick="showAddFamilyForm()">+ Thêm Dòng họ Mới (Create)</button>
+                </div>
+                <table class="data-grid">
+                    <thead><tr><th>ID</th><th>Tên Dòng họ</th><th>Nơi khởi nguồn</th><th>Tác vụ</th></tr></thead>
+                    <tbody>
+                        <tr><td>F01</td><td>Nguyễn Đại Tộc</td><td>Làng Xuân Thủy</td><td><button class="btn btn-edit" onclick="showAddFamilyForm('F01')">Sửa (Update)</button><button class="btn btn-delete">Xóa (Delete)</button></td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+        function showAddFamilyForm(id) {
+            const isEditing = id === 'F01';
+            const title = isEditing ? `Cập nhật Dòng họ: Nguyễn Đại Tộc (UC02 - Update)` : `Thêm Dòng họ Mới (UC02 - Create)`;
+            mainContent().innerHTML = `
+                <h2>${title}</h2>
+                <form style="max-width: 600px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+                    ${isEditing ? `<div class="form-group"><label>ID</label><input type="text" value="F01" disabled></div>` : ''}
+                    <div class="form-group"><label>Tên Dòng họ (name)</label><input type="text" required value="${isEditing ? 'Nguyễn Đại Tộc' : ''}"></div>
+                    <div class="form-group"><label>Nơi khởi nguồn (origin-place)</label><input type="text" required value="${isEditing ? 'Làng Xuân Thủy' : ''}"></div>
+                    <div class="form-group"><label>Biệt hiệu (brand-name)</label><input type="text" value="${isEditing ? 'Nguyễn Hữu' : ''}"></div>
+                    <div class="form-group"><label>Ghi chú (note)</label><textarea>${isEditing ? 'Dòng họ lớn tại miền Bắc Việt Nam.' : ''}</textarea></div>
+                    <button type="submit" class="btn btn-primary">${isEditing ? 'Lưu Thay Đổi' : 'Thêm Dòng họ'}</button>
+                    <button type="button" class="btn" onclick="loadFamilyManagement()">Hủy</button>
+                </form>
+            `;
+        }
+
+        // --- UC03/04: QL CÁ NHÂN (CRUD) ---
+        function loadPersonManagement() {
+            mainContent().innerHTML = `
+                <h2>Quản lý Thành viên Cá nhân (UC03/04)</h2>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <div><input type="text" id="search-input" placeholder="Tìm kiếm theo Tên, Năm sinh..."><button class="btn btn-primary" onclick="handleSearch(event, 'Thành viên')">Tìm kiếm (UC08)</button></div>
+                    <button class="btn btn-primary" onclick="showAddPersonForm()">+ Thêm Thành viên Mới (Create)</button>
+                </div>
+                <table class="data-grid">
+                    <thead><tr><th>ID</th><th>Họ và Tên</th><th>Giới tính</th><th>Ngày sinh</th><th>Dòng họ</th><th>Tác vụ</th></tr></thead>
+                    <tbody>
+                        <tr><td>P001</td><td>Nguyễn Văn A</td><td>Nam</td><td>12/03/1950</td><td>Nguyễn (Chi 1)</td><td><button class="btn btn-edit" onclick="showAddPersonForm('P001')">Sửa (UC04)</button><button class="btn btn-delete">Xóa (Delete)</button></td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+        function showAddPersonForm(id) {
+            const isEditing = id === 'P001';
+            const title = isEditing ? `Cập nhật Thành viên: Nguyễn Văn A (UC04 - Update)` : `Thêm Thành viên Mới (UC03 - Create)`;
+            mainContent().innerHTML = `
+                <h2>${title}</h2>
+                <form style="max-width: 600px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+                    ${isEditing ? `<div class="form-group"><label>ID</label><input type="text" value="P001" disabled></div>` : ''}
+                    <div class="form-group"><label>Họ và Tên</label><input type="text" required value="${isEditing ? 'Nguyễn Văn A' : ''}"></div>
+                    <div class="form-group"><label>Giới tính</label><select>
+                        <option ${isEditing ? 'selected' : ''}>Nam</option><option>Nữ</option>
+                    </select></div>
+                    <div class="form-group"><label>Ngày sinh</label><input type="date" required value="${isEditing ? '1950-03-12' : ''}"></div>
+                    <div class="form-group"><label>Nơi sinh (B-place)</label><input type="text" value="${isEditing ? 'Hà Nội' : ''}"></div>
+                    <div class="form-group"><label>Dòng họ (family-id)</label><select><option value="">-- Chọn Dòng họ --</option><option selected>Nguyễn Đại Tộc (F01)</option></select></div>
+                    <button type="submit" class="btn btn-primary">${isEditing ? 'Lưu Thay Đổi' : 'Thêm Thành viên'}</button>
+                    <button type="button" class="btn" onclick="loadPersonManagement()">Hủy</button>
+                </form>
+            `;
+        }
+
+        // --- UC05: QL HÔN NHÂN (CRUD) ---
+        function loadMarriageManagement() {
+            mainContent().innerHTML = `
+                <h2>Quản lý Quan hệ Hôn nhân (UC05)</h2>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <button class="btn btn-primary" onclick="showAddMarriageForm()">+ Thiết lập Hôn nhân Mới (Create)</button>
+                </div>
+                <table class="data-grid">
+                    <thead><tr><th>MR-ID</th><th>Vợ/Chồng 1</th><th>Vợ/Chồng 2</th><th>Ngày bắt đầu</th><th>Trạng thái</th><th>Tác vụ</th></tr></thead>
+                    <tbody>
+                        <tr><td>M001</td><td>Nguyễn Văn A</td><td>Trần Thị B</td><td>10/10/1975</td><td>Đang kết hôn</td><td><button class="btn btn-edit" onclick="showAddMarriageForm('M001')">Cập nhật (Update)</button><button class="btn btn-delete">Xóa (Delete)</button></td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+        function showAddMarriageForm(id) {
+            const isEditing = id === 'M001';
+            const title = isEditing ? `Cập nhật Quan hệ Hôn nhân (UC05 - Update)` : `Thiết lập Quan hệ Hôn nhân Mới (UC05 - Create)`;
+            mainContent().innerHTML = `
+                <h2>${title}</h2>
+                <form style="max-width: 600px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+                    <div class="form-group"><label>Thành viên 1 (Vợ/Chồng) ID</label><input type="text" placeholder="ID: P001" required value="${isEditing ? 'P001 - Nguyễn Văn A' : ''}"></div>
+                    <div class="form-group"><label>Thành viên 2 (Vợ/Chồng) ID</label><input type="text" placeholder="ID: P002" required value="${isEditing ? 'P002 - Trần Thị B' : ''}"></div>
+                    <div class="form-group"><label>Ngày bắt đầu</label><input type="date" required value="${isEditing ? '1975-10-10' : ''}"></div>
+                    <div class="form-group"><label>Trạng thái</label><select><option selected>Đang kết hôn</option><option>Ly hôn</option></select></div>
+                    <div class="form-group"><label>Ngày kết thúc (Nếu có)</label><input type="date" value="${isEditing ? '' : ''}"></div>
+                    <button type="submit" class="btn btn-primary">${isEditing ? 'Lưu Thay Đổi' : 'Lưu Quan hệ'}</button>
+                    <button type="button" class="btn" onclick="loadMarriageManagement()">Hủy</button>
+                </form>
+            `;
+        }
+        
+        // --- UC06: QL CHA/MẸ-CON (CRUD) ---
+        function loadParentChildManagement() {
+            mainContent().innerHTML = `
+                <h2>Quản lý Quan hệ Cha/mẹ - Con (UC06)</h2>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <button class="btn btn-primary" onclick="showAddParentChildForm()">+ Thiết lập Quan hệ Mới (Create)</button>
+                </div>
+                <table class="data-grid">
+                    <thead><tr><th>PC-ID</th><th>Cha/Mẹ</th><th>Con</th><th>Relationship</th><th>Tác vụ</th></tr></thead>
+                    <tbody>
+                        <tr><td>PCH001</td><td>Nguyễn Văn A</td><td>Nguyễn Văn Z</td><td>Con ruột</td><td><button class="btn btn-edit" onclick="showAddParentChildForm('PCH001')">Sửa (Update)</button><button class="btn btn-delete">Xóa (Delete)</button></td></tr>
+                    </tbody>
+                </table>
+            `;
+        }
+        function showAddParentChildForm(id) {
+            const isEditing = id === 'PCH001';
+            const title = isEditing ? `Cập nhật Quan hệ Cha/mẹ - Con (UC06 - Update)` : `Thiết lập Quan hệ Cha/mẹ - Con Mới (UC06 - Create)`;
+            mainContent().innerHTML = `
+                <h2>${title}</h2>
+                <form style="max-width: 600px; background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);">
+                    <div class="form-group"><label>Người Cha/Mẹ (parent-id)</label><input type="text" placeholder="Chọn ID: P001" required value="${isEditing ? 'P001 - Nguyễn Văn A' : ''}"></div>
+                    <div class="form-group"><label>Người Con (child-id)</label><input type="text" placeholder="Chọn ID: P003" required value="${isEditing ? 'P003 - Nguyễn Văn Z' : ''}"></div>
+                    <div class="form-group"><label>Loại Quan hệ (relationship)</label><select><option selected>Con ruột</option><option>Con nuôi</option></select></div>
+                    <button type="submit" class="btn btn-primary">${isEditing ? 'Lưu Thay Đổi' : 'Lưu Quan hệ'}</button>
+                    <button type="button" class="btn" onclick="loadParentChildManagement()">Hủy</button>
+                </form>
+            `;
+        }
+
+        // --- UC07: XEM CÂY GIA PHẢ ---
+        function loadTreeVisualization() {
+            mainContent().innerHTML = `
+                <h2>Trực quan hóa Cây Gia Phả (UC07)</h2>
+                <div style="background-color: #ecf0f1; border: 1px dashed #ccc; padding: 50px; text-align: center; height: 500px; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <p style="font-weight: bold;">[KHU VỰC HIỂN THỊ SƠ ĐỒ CÂY]</p>
+                    <p>Chọn Người Gốc: <input type="text" placeholder="Nhập tên người gốc"> <button class="btn btn-primary" onclick="alert('Đang tạo sơ đồ cây từ người gốc đã chọn (UC07)...')">Xem Cây</button></p>
+                    <p style="font-size: 14px; color: #7f8c8d;">(Sử dụng thư viện vẽ đồ thị để hiển thị sơ đồ.)</p>
+                </div>
+            `;
+        }
+        
+        // --- KHỞI CHẠY APP ---
+        renderLoginScreen();
+    </script>
+</body>
+</html>
